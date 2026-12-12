@@ -23,6 +23,7 @@ def main():
         + analyzer.reply_to_matches_from(data)
         + analyzer.auth_analyzer(data)
         + analyzer.analyze_links(data)
+        + analyzer.analyze_attachments(data)
     )
     if args.json:
         report.show_json(data, findings, args.file)

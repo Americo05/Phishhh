@@ -2,7 +2,9 @@ from email import policy
 from email.parser import BytesParser
 from email.utils import parseaddr
 from bs4 import BeautifulSoup
+import filetype
 import re  
+import hashlib
 from urllib.parse import urlsplit
 
 def extract(path):
@@ -26,6 +28,7 @@ def extract(path):
         "jumps": [],
         "auth": {},
         "links": [],
+        "attachments": [],
     }
     body = msg.get_body(preferencelist=("html", "plain"))
     if body is not None:
@@ -33,6 +36,7 @@ def extract(path):
         data["links"] = extract_links(data["body"])
     data["auth"] = extract_auth(data["authentication-results"])
     data["jumps"] = extract_received(data["received"])
+    data["attachments"] = extract_attachments(msg) 
     return data
 
 def extract_links(body):
@@ -113,3 +117,18 @@ def extract_received(received_headers):
 
         jumps.append(jump)
     return jumps 
+
+def extract_attachments(msg):
+    attachments = []
+    for part in msg.iter_attachments():
+        content = part.get_payload(decode=True) or b""   # the file's bytes, in memory only
+        kind = filetype.guess(content)
+        attachment = {}
+        attachment["filename"] = part.get_filename()           
+        attachment["declared_type"] = part.get_content_type() 
+        attachment["real_type"] = kind.mime if kind else None
+        attachment["real_extension"] = kind.extension if kind else None
+        attachment["size"] = len(content)
+        attachment["sha256"] = hashlib.sha256(content).hexdigest()
+        attachments.append(attachment)
+    return attachments

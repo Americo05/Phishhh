@@ -52,6 +52,78 @@ SCHEME_SEVERITY = {
     "search-ms": "CRITICAL",
 }
 
+# Attachment extensions that are risky in an email, by severity.
+# Only the last extension counts ("invoice.pdf.exe" -> ".exe").
+DANGEROUS_EXTENSIONS = {
+    # Windows executables and installers: run code when opened
+    ".exe": "CRITICAL",
+    ".scr": "CRITICAL",
+    ".com": "CRITICAL",
+    ".pif": "CRITICAL",
+    ".msi": "CRITICAL",
+    ".dll": "CRITICAL",
+    ".cpl": "CRITICAL",
+
+    # Scripts: run code through a built-in Windows interpreter
+    ".js": "CRITICAL",
+    ".jse": "CRITICAL",
+    ".vbs": "CRITICAL",
+    ".vbe": "CRITICAL",
+    ".wsf": "CRITICAL",
+    ".ps1": "CRITICAL",
+    ".bat": "CRITICAL",
+    ".cmd": "CRITICAL",
+    ".hta": "CRITICAL",
+
+    # Shortcuts and Windows-specific files that can launch commands
+    ".lnk": "CRITICAL",
+    ".url": "WARNING",
+    ".reg": "CRITICAL",
+    ".chm": "CRITICAL",
+    ".one": "WARNING",        # OneNote, abused to hide embedded scripts
+
+    # Disk images: their content skips the "downloaded from the internet" warning
+    ".iso": "CRITICAL",
+    ".img": "CRITICAL",
+    ".vhd": "CRITICAL",
+    ".vhdx": "CRITICAL",
+
+    # Java and Android packages
+    ".jar": "CRITICAL",
+    ".apk": "WARNING",
+
+    # Web pages: often a fake login page that sends the password to the attacker
+    ".html": "WARNING",
+    ".htm": "WARNING",
+    ".shtml": "WARNING",
+    ".svg": "WARNING",        # an image format that can contain scripts
+
+    # Office files with macros
+    ".docm": "WARNING",
+    ".xlsm": "WARNING",
+    ".pptm": "WARNING",
+    ".dotm": "WARNING",
+    ".xlam": "WARNING",
+
+    # Older Office formats, which can also carry macros
+    ".doc": "LOW",
+    ".xls": "LOW",
+    ".ppt": "LOW",
+    ".rtf": "LOW",
+
+    # Archives: hide their content from filters and are often password-protected
+    ".zip": "LOW",
+    ".rar": "LOW",
+    ".7z": "LOW",
+    ".gz": "LOW",
+    ".cab": "LOW",
+    ".ace": "WARNING",
+}
+
+DECOY_EXTENSIONS = [
+    ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".txt", ".jpg", ".jpeg", ".png"
+    ]
+
 # URL shorteners: links that hide their real destination.
 #
 # Adapted from https://github.com/boutetnico/url-shorteners (list.txt),

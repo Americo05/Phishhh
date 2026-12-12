@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 def show_report(data, findings):
     show_summary(findings)
     show_basic(data)
+    show_attachments(data) 
     show_sortedfindings(findings)
 
 def show_summary(findings):
@@ -58,6 +59,7 @@ def show_json(data, findings, file):
             },
         "hops": data["jumps"],
         "links": data["links"],
+        "attachments": data["attachments"],
         "findings":  findings
     }
     findings_json = json.dumps(result, indent=2, ensure_ascii=False)
@@ -70,3 +72,13 @@ def count_severities(findings):#Same as the show_summary without print so it doe
     for i in findings:
         counts[i["severity"]] = counts.get(i["severity"], 0) + 1
     return counts
+
+def show_attachments(data):
+    if not data["attachments"]:
+        return None
+    print("--Found attachments--")
+    for number,attachment in enumerate(data["attachments"], start=1):
+        print("File",str(number) + ":",attachment["filename"] or "(no name)", "(" + str(attachment["size"]), "bytes)")
+        print("sha256:", attachment["sha256"])
+        print("declared:", attachment["declared_type"], "real:", attachment["real_type"])
+    print("---------------------")

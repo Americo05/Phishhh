@@ -1,7 +1,10 @@
 import ipaddress
+from pathlib import Path
 from pishhh.indicators import CLOUD_DOMAINS
 from pishhh.indicators import SCHEME_SEVERITY
 from pishhh.indicators import SHORTENER_DOMAINS
+from pishhh.indicators import DANGEROUS_EXTENSIONS
+from pishhh.indicators import DECOY_EXTENSIONS
 def finding(check, severity, message, evidence=None):
     return {
         "check": check,
@@ -105,6 +108,31 @@ def analyze_links(data):
 
 
     return results
+
+def analyze_attachments(data):
+    if not data["attachments"]:
+        return [finding("attachment", "INFO", "No attachments found")]
+    results=[]
+    for attachment in data["attachments"]:
+        filename = (attachment["filename"] or "").lower()
+        evidence = {"filename": attachment["filename"], "declared-type": attachment["declared_type"], "size": attachment["size"], "sha256": attachment["sha256"], "real-extension": attachment["real_extension"], "real-type": attachment["real_type"]}
+        extension = Path(filename).suffix
+        severity = DANGEROUS_EXTENSIONS.get(extension)
+        if severity:
+            results.append(finding("attachment", severity,"Attachment has a risky extension: " + extension, evidence))
+
+        if is_double_extension(filename):
+            results.append(finding("attachment", "CRITICAL", "The attachment contains a double extension", evidence))
+
+        claimed = extension.lstrip(".")
+        if claimed == "jpeg":
+            claimed = "jpg"  # filetype always calls JPEG files "jpg"
+        real = attachment["real_extension"]
+        if real is not None and claimed != real:
+            severity = "CRITICAL" if "." + real in DANGEROUS_EXTENSIONS else "WARNING"
+            results.append(finding("attachment", severity,"File name says '." + claimed + "' but the content is " + real, evidence))
+
+    return results
 def same_site(domain, text_domain):
     if domain.startswith("www."):
         domain = domain[4:]
@@ -124,4 +152,9 @@ def is_ip(domain):
 def matches_service(domain, services):
     suffixes = tuple("." + service for service in services)
     return domain in services or domain.endswith(suffixes)
-    
+
+def is_double_extension(filename):
+    suffixes = Path(filename).suffixes
+    if len(suffixes) < 2:
+        return False
+    return suffixes[-2] in DECOY_EXTENSIONS and suffixes[-1] in DANGEROUS_EXTENSIONS

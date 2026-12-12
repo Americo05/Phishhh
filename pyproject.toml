@@ -7,6 +7,7 @@ version = "0.2.0"
 description = "Phishing triage tool for SOC analysts: parses .eml files, extracts indicators and flags phishing signals."
 dependencies = [
   "beautifulsoup4>=4.15.0"
+  "filetype>=1.2.0"
 ]
 readme = "README.md"
 license = "MIT"
