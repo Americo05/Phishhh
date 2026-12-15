@@ -1,4 +1,4 @@
-from pishhh.indicators import SEVERITY_ORDER
+from phishhh.indicators import SEVERITY_ORDER
 import json
 from importlib.metadata import version
 from datetime import datetime, timezone
@@ -44,8 +44,8 @@ def show_sortedfindings(findings):
 
 def show_json(data, findings, file):
     result = {
-        "tool": "pishhh",
-        "version": version("pishhh"),
+        "tool": "phishhh",
+        "version": version("phishhh"),
         "file": str(file),
         "analyzed_at": datetime.now(timezone.utc).isoformat(),
         "summary": count_severities(findings),

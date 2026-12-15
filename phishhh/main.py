@@ -1,6 +1,6 @@
-from pishhh import extractor
-from pishhh import analyzer
-from pishhh import report
+from phishhh import extractor
+from phishhh import analyzer
+from phishhh import report
 import argparse
 from pathlib import Path
 import sys

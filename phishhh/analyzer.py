@@ -1,10 +1,10 @@
 import ipaddress
 from pathlib import Path
-from pishhh.indicators import CLOUD_DOMAINS
-from pishhh.indicators import SCHEME_SEVERITY
-from pishhh.indicators import SHORTENER_DOMAINS
-from pishhh.indicators import DANGEROUS_EXTENSIONS
-from pishhh.indicators import DECOY_EXTENSIONS
+from phishhh.indicators import CLOUD_DOMAINS
+from phishhh.indicators import SCHEME_SEVERITY
+from phishhh.indicators import SHORTENER_DOMAINS
+from phishhh.indicators import DANGEROUS_EXTENSIONS
+from phishhh.indicators import DECOY_EXTENSIONS
 def finding(check, severity, message, evidence=None):
     return {
         "check": check,
