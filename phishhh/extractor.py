@@ -30,20 +30,64 @@ def extract(path):
         "links": [],
         "attachments": [],
     }
-    body = msg.get_body(preferencelist=("html", "plain"))
-    if body is not None:
-        data["body"] = body.get_content()
-        data["links"] = extract_links(data["body"])
+
+    html = msg.get_body(preferencelist=("html",))
+    plain = msg.get_body(preferencelist=("plain",))
+
+    html_links = []
+    if html is not None:
+        data["body"] = read_text(html)
+        html_links = extract_links(data["body"])
+
+    text_links = []
+    if plain is not None:
+        text = read_text(plain)
+        if data["body"] is None:
+            data["body"] = text  # keep the HTML as the main body when there is one
+        text_links = extract_text_links(text)
+
+    # The plain-text part is usually a copy of the HTML: only add links not seen there
+    seen = {link["href"] for link in html_links}
+    data["links"] = html_links + [link for link in text_links if link["href"] not in seen]
     data["auth"] = extract_auth(data["authentication-results"])
     data["jumps"] = extract_received(data["received"])
     data["attachments"] = extract_attachments(msg) 
     return data
+
+
+def extract_text_links(text):
+    links = []
+    seen = set()
+    found_links = re.findall(r"(?:https?://|www\.)[^\s<>\"']+", text, re.IGNORECASE)
+    for link in found_links:
+        href = link.rstrip(".,;:!?)]}'\"")
+        if href in seen:
+            continue
+        seen.add(href)
+        found = {}
+        found["source"] = "text"
+        found["href"] = href
+        found["text"] = None
+        found["text_domain"] = None
+        found["domain"] = None   # stays None when there is no website domain
+        found["scheme"] = None
+        
+        try:
+            parts = urlsplit(href)
+            found["scheme"] = parts.scheme.lower()
+            found["domain"] = domain_from_url(href)
+        except ValueError:
+            pass # Malformed URL (e.g. broken IPv6): keep the link without a domain
+
+        links.append(found)
+    return links
 
 def extract_links(body):
     links = []
     soup = BeautifulSoup(body, "html.parser")
     for link in soup.find_all("a"):
         found = {}
+        found["source"] = "html"
         found["href"] = link.get("href")
         found["text"] = link.get_text(strip=True)
         found["text_domain"] = domain_from_text(found["text"])
@@ -70,6 +114,7 @@ def domain_from_url(url):
     except ValueError: 
         return None
 
+
 def domain_from_text(text):
     if not text or " " in text or "@" in text:
         return None
@@ -82,6 +127,7 @@ def domain_from_text(text):
     if len(parts) < 2 or not parts[-1].isalpha() or len(parts[-1]) < 2:
         return None
     return domain
+
 def extract_auth(auth_headers):
     auth = {"spf": None, "dkim": None, "dmarc": None}
     if auth_headers:       
@@ -132,3 +178,11 @@ def extract_attachments(msg):
         attachment["sha256"] = hashlib.sha256(content).hexdigest()
         attachments.append(attachment)
     return attachments
+
+def read_text(part):
+    # A bogus charset in the email must not stop the analysis
+    try:
+        return part.get_content()
+    except (LookupError, UnicodeDecodeError):
+        raw = part.get_payload(decode=True) or b""
+        return raw.decode("utf-8", errors="replace")

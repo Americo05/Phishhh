@@ -77,7 +77,7 @@ def analyze_links(data):
                 continue
             checked += 1
             flagged = False
-            evidence = {"href": link["href"], "text": link["text"], "scheme": link["scheme"], "domain": link["domain"]}
+            evidence = {"source": link["source"],"href": link["href"], "text": link["text"], "scheme": link["scheme"], "domain": link["domain"]}
 
             # Scheme check
             severity = SCHEME_SEVERITY.get(link["scheme"], "UNKNOWN")
