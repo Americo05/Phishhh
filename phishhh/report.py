@@ -2,9 +2,9 @@ from phishhh.indicators import SEVERITY_ORDER
 import json
 from importlib.metadata import version
 from datetime import datetime, timezone
-def show_report(data, findings):
+def show_report(data, findings, trusted):
     show_summary(findings)
-    show_basic(data)
+    show_basic(data, trusted)
     show_attachments(data) 
     show_sortedfindings(findings)
 
@@ -17,19 +17,33 @@ def show_summary(findings):
             print(key + ":", value, end=" ")
     print()
 
-def show_basic(data):
-    print("Date:", data["date"])
-    print("From:", data["from"])
-    print("To:", data["to"])
-    print("Subject:", data["subject"])
-    print("Return-path:", data["return-path-email"])
-    print("Reply-to:", data["reply-to-email"])
-    print("--Received Data--",)
-    for jump in data["jumps"]:  
-        print(jump["from"], "->", jump["by"])
-        print(jump["ip"])
-        print(jump["date"])
-    print("-----------------")
+def show_basic(data, trusted):
+    print("Date:", data["date"] or "(none)")
+    print("From:", data["from"] or "(none)")
+    print("To:", data["to"] or "(none)")
+    print("Subject:", data["subject"] or "(none)")
+    print("Return-path:", data["return-path-email"] or "(none)")
+    print("Reply-to:", data["reply-to-email"] or "(none)")
+    if data["jumps"]:
+        print("--Received Data--")
+        passed_trusted = False
+        for number, jump in  enumerate(data["jumps"], start=1): 
+            label = ""
+            if trusted is not None:
+                if jump is trusted:
+                    label = " (trusted: delivered to your provider)"
+                    passed_trusted = True
+                elif passed_trusted:
+                    label = " (unverified: written before reaching your provider)"
+                else:
+                    label = " (internal to your provider)"
+            print(str(number) + ". Received at", (jump["date"] or "(none)") + label)
+            print(jump["from"] or "(not recorded)", ", ".join(jump["ip"]) or "(no ip)", "->", jump["by"] or "(none)")
+            if number < len(data["jumps"]):
+                print()
+        print("-----------------")
+    else: 
+        print("Received Data : (none)")
 
 def show_sortedfindings(findings):
     def severity_rank(f):
@@ -65,7 +79,7 @@ def show_json(data, findings, file):
     findings_json = json.dumps(result, indent=2, ensure_ascii=False)
     print(findings_json)
 
-def count_severities(findings):#Same as the show_summary without print so it doesnt break json
+def count_severities(findings):
     counts = {}
     for severity in SEVERITY_ORDER: 
         counts[severity] = 0
@@ -75,10 +89,13 @@ def count_severities(findings):#Same as the show_summary without print so it doe
 
 def show_attachments(data):
     if not data["attachments"]:
+        print("Attachments: (none)")
         return None
     print("--Found attachments--")
     for number,attachment in enumerate(data["attachments"], start=1):
         print("File",str(number) + ":",attachment["filename"] or "(no name)", "(" + str(attachment["size"]), "bytes)")
         print("sha256:", attachment["sha256"])
         print("declared:", attachment["declared_type"], "real:", attachment["real_type"])
+        if number < len(data["attachments"]):
+            print()
     print("---------------------")

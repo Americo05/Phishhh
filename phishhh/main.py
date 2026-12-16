@@ -17,6 +17,7 @@ def main():
     if args.file.suffix.lower() != ".eml":
         print("Warning:", args.file, "does not have a .eml extension, results may not be accurate.", file=sys.stderr)
     data = extractor.extract(args.file)
+    trusted = analyzer.trusted_jump(data["jumps"])
 
     findings = (
         analyzer.return_path_matches_from(data)
@@ -24,11 +25,12 @@ def main():
         + analyzer.auth_analyzer(data)
         + analyzer.analyze_links(data)
         + analyzer.analyze_attachments(data)
+        + analyzer.analyze_jumps(data)
     )
     if args.json:
         report.show_json(data, findings, args.file)
     else:
-        report.show_report(data, findings)
+        report.show_report(data, findings,trusted)
         
 if __name__ == "__main__":
     main()

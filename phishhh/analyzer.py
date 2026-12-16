@@ -133,6 +133,30 @@ def analyze_attachments(data):
             results.append(finding("attachment", severity,"File name says '." + claimed + "' but the content is " + real, evidence))
 
     return results
+
+
+def analyze_jumps(data):
+    jump = trusted_jump(data["jumps"])
+    if jump is None:
+        return [finding("hops", "INFO", "Could not determine which server delivered the email")]
+    return [finding("hops", "INFO",
+        "Delivered to the mail provider by " + jump["from"] + " (" + jump["ip"][0] + ")",
+        {"server": jump["from"], "ip": jump["ip"][0], "received_by": jump["by"]})]
+
+def trusted_jump(jumps):
+    for jump in jumps:
+        if not jump["from"] or not jump["ip"]:
+            continue
+        try:
+            ip = ipaddress.ip_address(jump["ip"][0])
+        except ValueError:
+            continue  # looked like an IP but is not a valid one
+        if not ip.is_global:
+            continue  # private or reserved: still inside the receiving network
+        return jump
+    return None
+
+
 def same_site(domain, text_domain):
     if domain.startswith("www."):
         domain = domain[4:]
