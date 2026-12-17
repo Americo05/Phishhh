@@ -3,7 +3,7 @@ requires = ["hatchling >= 1.26"]
 build-backend = "hatchling.build"
 [project]
 name = "phishhh"
-version = "0.3.0"
+version = "0.4.0"
 description = "Phishing triage tool for SOC analysts: parses .eml files, extracts indicators and flags phishing signals."
 dependencies = [
   "beautifulsoup4>=4.15.0",
