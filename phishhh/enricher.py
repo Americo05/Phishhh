@@ -1,5 +1,4 @@
 import requests
-from phishhh import extractor
 from phishhh.indicators import DANGEROUS_EXTENSIONS
 from pathlib import Path
 from phishhh.analyzer import finding
@@ -13,9 +12,13 @@ def enrich(data, key):
                 findings.append(finding("VTsha256", "INFO", "VirusTotal could not be reached",{"sha256":sha, "error":str(error) }))
                 break
         if result.status_code == 200:
-            resultjson = result.json()["data"]["attributes"]
+            try:
+                resultjson = result.json()["data"]["attributes"]
+            except (ValueError, KeyError):
+                findings.append(finding("VTsha256", "INFO", "VirusTotal returned an unexpected answer", {"sha256": sha}))
+                continue
             analysis_stats = resultjson["last_analysis_stats"]
-            analysis_date = resultjson["last_analysis_date"]
+            analysis_date = resultjson.get("last_analysis_date")
             threat_class = resultjson.get("popular_threat_classification", {})
             threat_label = threat_class.get("suggested_threat_label")
             if analysis_stats["malicious"] >= 5:

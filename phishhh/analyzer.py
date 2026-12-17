@@ -26,15 +26,20 @@ def return_path_matches_from(data):
             return [finding("return-path", "OK", "From matches Return-Path", {"from-domain": domainf, "return-path-domain": domainr})]
 
 def reply_to_matches_from(data):
-    if not data["reply-to-email"] or not data["from-email"]:
+    if not data["reply-to-emails"] or not data["from-email"]:
         return [finding("reply-to", "INFO", "Missing From or Reply-To, not checked")]
-    else:
-        domainr = data["reply-to-email"].split("@")[-1].lower()
-        domainf = data["from-email"].split("@")[-1].lower()
+
+    domainf = data["from-email"].split("@")[-1].lower()
+
+    others = []
+    for email in data["reply-to-emails"]:
+        domainr = email.split("@")[-1].lower()
         if not same_site(domainf, domainr):
-            return [finding("reply-to", "WARNING", "From doesn't match Reply-To", {"from-domain": domainf, "reply-to-domain": domainr})]
-        else:
-            return [finding("reply-to", "OK", "From matches Reply-to", {"from-domain": domainf, "reply-to-domain": domainr})]
+            others.append(domainr)
+
+    if others:
+        return [finding("reply-to", "WARNING", "From doesn't match Reply-To", {"from-domain": domainf, "reply-to-domains": others})]
+    return [finding("reply-to", "OK", "From matches Reply-To", {"from-domain": domainf})]
         
 def auth_analyzer(data):
     errors={"fail": 3, 
@@ -134,6 +139,10 @@ def analyze_attachments(data):
 
     return results
 
+def multiple_from(data):
+    if len(data["from-emails"]) > 1:
+        return [finding("from", "WARNING", "From has more than one address", {"addresses": data["from-emails"]})]
+    return []
 
 def analyze_jumps(data):
     jump = trusted_jump(data["jumps"])
@@ -182,3 +191,4 @@ def is_double_extension(filename):
     if len(suffixes) < 2:
         return False
     return suffixes[-2] in DECOY_EXTENSIONS and suffixes[-1] in DANGEROUS_EXTENSIONS
+

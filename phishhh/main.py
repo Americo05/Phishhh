@@ -14,18 +14,24 @@ def main():
 
     args = parser.parse_args()
 
-    if not args.file.exists():
+    if not args.file.is_file():
         parser.error(f"The file {args.file} wasn't found")
 
     if args.file.suffix.lower() != ".eml":
         print("Warning:", args.file, "does not have a .eml extension, results may not be accurate.", file=sys.stderr)
-    data = extractor.extract(args.file)
+
+    try:
+        data = extractor.extract(args.file)
+    except OSError as error:
+        parser.error(f"Could not read {args.file}: {error.strerror}")
+
     key = os.environ.get("PHISHHH_VT_KEY")
     trusted = analyzer.trusted_jump(data["jumps"])
 
     findings = (
         analyzer.return_path_matches_from(data)
         + analyzer.reply_to_matches_from(data)
+        + analyzer.multiple_from(data)
         + analyzer.auth_analyzer(data)
         + analyzer.analyze_links(data)
         + analyzer.analyze_attachments(data)

@@ -1,6 +1,6 @@
 from email import policy
 from email.parser import BytesParser
-from email.utils import parseaddr
+from email.utils import getaddresses, parseaddr
 from bs4 import BeautifulSoup
 import filetype
 import re  
@@ -11,17 +11,21 @@ def extract(path):
     with open(path, "rb") as email_file:
         msg = BytesParser(policy=policy.default).parse(email_file)
 
+    from_emails = extract_addresses(msg["From"])
+    reply_to_emails = extract_addresses(msg["Reply-To"])
     data = {
         "date": msg["Date"],
         "from": msg["From"],
         "from-name": parseaddr(msg["From"])[0] if msg["From"] else None, 
-        "from-email": parseaddr(msg["From"])[1] if msg["From"] else None,
+        "from-email": from_emails[0] if from_emails else None,
+        "from-emails": from_emails,
         "to": msg["To"],
         "subject": msg["Subject"],
         "return-path":msg["Return-Path"],
         "return-path-email": parseaddr(msg["Return-Path"])[1] if msg["Return-Path"] else None,
         "reply-to": msg["Reply-To"],
-        "reply-to-email": parseaddr(msg["reply-to"])[1] if msg["reply-to"] else None,
+        "reply-to-email": reply_to_emails[0] if reply_to_emails else None,
+        "reply-to-emails": reply_to_emails,
         "body": None, 
         "authentication-results": msg.get_all("Authentication-Results") or [],
         "received": msg.get_all("Received") or [],
@@ -186,3 +190,8 @@ def read_text(part):
     except (LookupError, UnicodeDecodeError):
         raw = part.get_payload(decode=True) or b""
         return raw.decode("utf-8", errors="replace")
+
+def extract_addresses(header):
+    if not header:
+        return []
+    return [email for name, email in getaddresses([header]) if email]

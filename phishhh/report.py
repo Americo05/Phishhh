@@ -23,7 +23,7 @@ def show_basic(data, trusted):
     print("To:", data["to"] or "(none)")
     print("Subject:", data["subject"] or "(none)")
     print("Return-path:", data["return-path-email"] or "(none)")
-    print("Reply-to:", data["reply-to-email"] or "(none)")
+    print("Reply-to:", ", ".join(data["reply-to-emails"]) or "(none)")
     if data["jumps"]:
         print("--Received Data--")
         passed_trusted = False
@@ -69,7 +69,7 @@ def show_json(data, findings, file):
             "to": data["to"],
             "subject": data["subject"],
             "return_path": data["return-path-email"],
-            "reply_to": data["reply-to-email"]
+            "reply_to": data["reply-to-emails"]
             },
         "hops": data["jumps"],
         "links": data["links"],
