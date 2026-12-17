@@ -214,3 +214,5 @@ BRAND_SHORTENER_DOMAINS = [
     "mcaf.ee", "nbcnews.to", "nyti.ms", "reut.rs", "t.me",
     "trib.al", "wapo.st", "wp.me", "youtu.be",
 ]
+
+VT_CRITICAL_DETECTIONS = 5

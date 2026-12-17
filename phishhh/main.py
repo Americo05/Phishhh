@@ -25,7 +25,8 @@ def main():
     except OSError as error:
         parser.error(f"Could not read {args.file}: {error.strerror}")
 
-    key = os.environ.get("PHISHHH_VT_KEY")
+    abuse_key = os.environ.get("PHISHHH_ABUSE_KEY")
+    vt_key = os.environ.get("PHISHHH_VT_KEY")
     trusted = analyzer.trusted_jump(data["jumps"])
 
     findings = (
@@ -37,10 +38,19 @@ def main():
         + analyzer.analyze_attachments(data)
         + analyzer.analyze_jumps(data)
     )
-    if key:
-        findings += enricher.enrich(data, key)
+    if vt_key:
+        findings += enricher.enrich_vt(data, vt_key)
     else:
         findings.append(analyzer.finding("VTsha256", "INFO", "VirusTotal lookup skipped, set PHISHHH_VT_KEY to enable"))
+
+    if abuse_key:
+        if not trusted:
+            findings.append(analyzer.finding("AbuseIP", "INFO", "AbuseIPDB lookup skipped, no ip found"))    
+        else:
+            ip = trusted["ip"][0]
+            findings += enricher.enrich_abuse(ip, abuse_key)
+    else:
+        findings.append(analyzer.finding("AbuseIP", "INFO", "AbuseIPDB lookup skipped, set PHISHHH_ABUSE_KEY to enable"))
 
     if args.json:
         report.show_json(data, findings, args.file)
