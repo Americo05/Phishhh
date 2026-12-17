@@ -30,8 +30,12 @@ def main():
         + analyzer.analyze_links(data)
         + analyzer.analyze_attachments(data)
         + analyzer.analyze_jumps(data)
-        + enricher.enrich(data,key)
     )
+    if key:
+        findings += enricher.enrich(data, key)
+    else:
+        findings.append(analyzer.finding("VTsha256", "INFO", "VirusTotal lookup skipped, set PHISHHH_VT_KEY to enable"))
+
     if args.json:
         report.show_json(data, findings, args.file)
     else:
