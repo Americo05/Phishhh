@@ -1,9 +1,12 @@
 from phishhh import extractor
 from phishhh import analyzer
 from phishhh import report
+from phishhh import enricher
 import argparse
+import os
 from pathlib import Path
 import sys
+
 def main():
     parser = argparse.ArgumentParser(description="Processes .eml Files")
     parser.add_argument("file", type=Path, help="Path to the .eml file to analyze")
@@ -17,6 +20,7 @@ def main():
     if args.file.suffix.lower() != ".eml":
         print("Warning:", args.file, "does not have a .eml extension, results may not be accurate.", file=sys.stderr)
     data = extractor.extract(args.file)
+    key = os.environ.get("PHISHHH_VT_KEY")
     trusted = analyzer.trusted_jump(data["jumps"])
 
     findings = (
@@ -26,6 +30,7 @@ def main():
         + analyzer.analyze_links(data)
         + analyzer.analyze_attachments(data)
         + analyzer.analyze_jumps(data)
+        + enricher.enrich(data,key)
     )
     if args.json:
         report.show_json(data, findings, args.file)
